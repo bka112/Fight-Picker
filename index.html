@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UFC Fight Picks</title>
+
+<!-- ✅ YOUR FIREBASE CONFIG — already set -->
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBNoo54SoKTDFNfza1AiMLqW_8J4T7wDY4",
+  authDomain: "ufc-fight-picks-39942.firebaseapp.com",
+  databaseURL: "https://ufc-fight-picks-39942-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "ufc-fight-picks-39942",
+  storageBucket: "ufc-fight-picks-39942.firebasestorage.app",
+  messagingSenderId: "147612137191",
+  appId: "1:147612137191:web:20e73e799650038d2e9442"
+};
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #ffffff;
+  --bg2: #f5f5f3;
+  --bg3: #eeedea;
+  --text: #1a1a18;
+  --text2: #5c5b57;
+  --text3: #8a8880;
+  --border: rgba(0,0,0,0.1);
+  --border2: rgba(0,0,0,0.2);
+  --ok-bg: #e8f3da; --ok: #3a6b10; --ok-b: rgba(58,107,16,0.3);
+  --no-bg: #fbebeb; --no: #a12c2c; --no-b: rgba(161,44,44,0.3);
+  --inf-bg: #e4f0fb; --inf: #165ea4;
+  --r: 8px; --rl: 12px; --rx: 20px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#1c1c1a;--bg2:#252523;--bg3:#2e2d2b;
+    --text:#f0ede6;--text2:#a5a19a;--text3:#6e6c66;
+    --border:rgba(255,255,255,0.09);--border2:rgba(255,255,255,0.18);
+    --ok-bg:#163304;--ok:#96c057;--ok-b:rgba(96,192,34,0.35);
+    --no-bg:#4e1212;--no:#ef9494;--no-b:rgba(224,74,73,0.35);
+    --inf-bg:#042952;--inf:#83b5e9;
+  }
+}
+
+html,body { height:100%; background:var(--bg3); font-family:var(--font); color:var(--text); font-size:16px; }
+#app { max-width:680px; margin:0 auto; background:var(--bg); min-height:100vh; }
+
+/* ── header ── */
+.hd { padding:18px 16px 0; border-bottom:.5px solid var(--border); position:sticky; top:0; background:var(--bg); z-index:10; }
+.hd-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.app-name { font-size:12px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--text2); }
+.sync { font-size:11px; color:var(--text3); display:flex; align-items:center; gap:5px; }
+.sync .dot { width:6px; height:6px; border-radius:50%; background:var(--ok); flex-shrink:0; }
+.sync .dot.spin { background:var(--text3); animation:pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:.3} 50%{opacity:1} }
+h1.ev-name { font-size:19px; font-weight:600; margin-bottom:3px; line-height:1.3; }
+.ev-meta { font-size:12px; color:var(--text2); margin-bottom:12px; }
+.ev-live { color:#e04040; font-weight:600; margin-left:8px; }
+.tabs { display:flex; overflow-x:auto; scrollbar-width:none; }
+.tabs::-webkit-scrollbar { display:none; }
+.tab { background:none; border:none; border-bottom:2px solid transparent; padding:9px 16px; font-size:14px; font-family:var(--font); color:var(--text2); cursor:pointer; white-space:nowrap; flex-shrink:0; }
+.tab.on { border-bottom-color:var(--text); color:var(--text); font-weight:500; }
+
+/* ── body ── */
+.bd { padding:16px; }
+.sl { font-size:11px; font-weight:600; color:var(--text3); letter-spacing:.1em; text-transform:uppercase; margin-bottom:10px; margin-top:20px; }
+.sl:first-child { margin-top:0; }
+
+/* ── user bar ── */
+.ubar { background:var(--bg2); border-radius:var(--rl); padding:14px; margin-bottom:20px; }
+.ubar-lbl { font-size:12px; font-weight:500; color:var(--text2); margin-bottom:10px; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.chip { display:flex; align-items:center; gap:6px; padding:4px 12px 4px 5px; border-radius:var(--rx); font-size:13px; border:.5px solid var(--border2); background:var(--bg); color:var(--text); cursor:pointer; font-family:var(--font); }
+.chip.on { background:var(--text); color:var(--bg); border-color:var(--text); }
+.av { border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:9px; color:#fff; flex-shrink:0; }
+.add-row { display:flex; gap:8px; }
+.add-row input { flex:1; padding:8px 12px; border:.5px solid var(--border2); border-radius:var(--r); background:var(--bg); color:var(--text); font-size:14px; font-family:var(--font); outline:none; }
+.add-row input:focus { border-color:var(--text); }
+.add-row button,.btn { padding:8px 16px; border:.5px solid var(--border2); border-radius:var(--r); background:var(--bg); color:var(--text); font-size:14px; font-family:var(--font); cursor:pointer; }
+.add-row button:disabled { opacity:.4; cursor:default; }
+
+/* ── fight card ── */
+.fc { background:var(--bg); border:.5px solid var(--border); border-radius:var(--rl); padding:12px 14px; margin-bottom:8px; }
+.fc-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.fc-lbls { display:flex; gap:6px; align-items:center; }
+.badge { font-size:10px; font-weight:600; padding:2px 8px; border-radius:4px; background:var(--inf-bg); color:var(--inf); }
+.div-lbl { font-size:11px; color:var(--text3); }
+.fc-grid { display:grid; grid-template-columns:1fr 28px 1fr; gap:6px; align-items:center; }
+.vs-lbl { font-size:11px; color:var(--text3); text-align:center; }
+.fb { width:100%; padding:10px 8px; border-radius:var(--r); font-size:13px; font-family:var(--font); text-align:center; background:var(--bg2); border:.5px solid var(--border); cursor:pointer; line-height:1.3; color:var(--text); transition:border .1s,background .1s; }
+.fb:hover { border-color:var(--border2); }
+.fb .win-note { display:block; font-size:10px; margin-top:2px; color:var(--ok); }
+.fb.picked { border:1.5px solid var(--text); font-weight:500; }
+.fb.correct { background:var(--ok-bg); border:1.5px solid var(--ok-b); font-weight:500; }
+.fb.wrong { background:var(--no-bg); border:1.5px solid var(--no-b); }
+.fb.is-win { border:1px solid var(--ok-b); }
+.fb.res-win { background:var(--ok-bg); border:1.5px solid var(--ok-b); font-weight:500; }
+.pr { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+.ptag { display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--text2); background:var(--bg3); padding:2px 8px 2px 4px; border-radius:10px; }
+.ptag.ok { background:var(--ok-bg); color:var(--ok); }
+.ptag.no { background:var(--no-bg); color:var(--no); }
+.pdot { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
+.status-lbl { font-size:11px; font-weight:500; }
+.status-lbl.ok { color:var(--ok); }
+.status-lbl.no { color:var(--no); }
+.status-lbl.set { background:var(--ok-bg); color:var(--ok); padding:2px 8px; border-radius:10px; }
+.status-lbl.pend { color:var(--text3); }
+
+/* ── leaderboard ── */
+.sg { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:20px; }
+.sc { background:var(--bg2); border-radius:var(--r); padding:12px 14px; }
+.sc-lbl { font-size:11px; color:var(--text2); margin-bottom:4px; }
+.sc-val { font-size:22px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sc-val.sm { font-size:15px; }
+.lb-row { display:flex; align-items:center; gap:12px; padding:12px 14px; background:var(--bg); border:.5px solid var(--border); border-radius:var(--rl); margin-bottom:8px; cursor:pointer; }
+.lb-row.lead { border:1.5px solid var(--ok-b); }
+.lb-rank { width:26px; text-align:center; font-size:18px; flex-shrink:0; }
+.lb-rank.n { font-size:13px; font-weight:500; color:var(--text2); }
+.av.lg { width:32px; height:32px; font-size:11px; }
+.lb-info { flex:1; min-width:0; }
+.lb-name { font-size:14px; font-weight:500; margin-bottom:4px; }
+.lb-bar-wrap { display:flex; align-items:center; gap:8px; }
+.lb-bar { flex:1; height:3px; background:var(--bg3); border-radius:2px; overflow:hidden; }
+.lb-bar-fill { height:100%; background:var(--ok); border-radius:2px; transition:width .5s; }
+.lb-picks { font-size:11px; color:var(--text3); white-space:nowrap; }
+.lb-score { text-align:right; flex-shrink:0; }
+.lb-snum { font-size:22px; font-weight:600; color:var(--ok); }
+.lb-snum.z { color:var(--text3); }
+.lb-slbl { font-size:10px; color:var(--text2); }
+.at-list { background:var(--bg2); border-radius:var(--rl); overflow:hidden; }
+.at-row { display:flex; align-items:center; gap:12px; padding:10px 14px; border-bottom:.5px solid var(--border); }
+.at-row:last-child { border-bottom:none; }
+.done-banner { margin-top:20px; background:var(--ok-bg); border-radius:var(--rl); padding:16px; text-align:center; }
+.done-banner h3 { font-size:15px; font-weight:600; color:var(--ok); margin-bottom:4px; }
+.done-banner p { font-size:13px; color:var(--ok); }
+
+/* ── history ── */
+.hist-card { background:var(--bg); border:.5px solid var(--border); border-radius:var(--rl); padding:14px; margin-bottom:10px; cursor:pointer; transition:border-color .15s; }
+.hist-card:hover { border-color:var(--border2); }
+.hist-hd { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.hist-name { font-size:14px; font-weight:500; margin-bottom:3px; }
+.hist-meta { font-size:12px; color:var(--text2); }
+.hist-score { text-align:right; flex-shrink:0; }
+.hscore-num { font-size:20px; font-weight:600; color:var(--ok); white-space:nowrap; }
+.hscore-lbl { font-size:10px; color:var(--text2); }
+.hist-foot { font-size:12px; color:var(--text3); margin-top:8px; }
+.back-btn { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:var(--text2); background:none; border:none; cursor:pointer; font-family:var(--font); padding:0; margin-bottom:16px; }
+.back-btn:hover { color:var(--text); }
+.detail-title { font-size:18px; font-weight:600; margin-bottom:3px; }
+.detail-meta { font-size:12px; color:var(--text2); margin-bottom:16px; }
+.hist-fighter { padding:10px 8px; border-radius:var(--r); font-size:13px; text-align:center; background:var(--bg2); border:.5px solid var(--border); line-height:1.3; flex:1; }
+.hist-fighter.winner { background:var(--ok-bg); border:.5px solid var(--ok-b); font-weight:500; color:var(--ok); }
+.hist-f-wrap { display:grid; grid-template-columns:1fr 28px 1fr; gap:6px; align-items:center; }
+.user-score-row { display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:12px; border-top:.5px solid var(--border); flex-wrap:wrap; gap:8px; }
+.user-score-item { display:flex; align-items:center; gap:8px; font-size:13px; }
+
+/* ── misc ── */
+.empty { text-align:center; padding:40px 16px; color:var(--text2); }
+.empty h2 { font-size:17px; font-weight:500; margin-bottom:8px; color:var(--text); }
+.empty p { font-size:14px; }
+.spin-wrap { text-align:center; padding:60px 20px; }
+.spinner { display:inline-block; width:28px; height:28px; border:2.5px solid var(--border2); border-top-color:var(--text); border-radius:50%; animation:spin .7s linear infinite; margin-bottom:12px; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.api-note { font-size:12px; color:var(--text3); background:var(--bg2); border-radius:var(--r); padding:8px 12px; margin-bottom:16px; }
+</style>
+</head>
+<body>
+<div id="app"><div class="spin-wrap"><div class="spinner"></div><p style="font-size:14px;color:var(--text2)">Loading...</p></div></div>
+
+<script>
+// ════════════════════════════════════════
+// CONSTANTS
+// ════════════════════════════════════════
+const COLORS = ['#7F77DD','#1D9E75','#D85A30','#D4537E','#378ADD','#BA7517','#639922','#5C5A56'];
+const MEDALS = ['🥇','🥈','🥉'];
+const SEC = { main:'Main Card', prelims:'Prelims', early:'Early Prelims' };
+
+// ════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════
+let db = null;
+let state = {
+  users: [],
+  events: {},     // { [id]: { id,name,shortName,date,location,fights:[] } }
+  picks: {},      // { [eventId]: { [userId]: { [fightId]: fighter } } }
+  results: {},    // { [eventId]: { [fightId]: winner } }
+  currentId: null,
+  historyId: null,
+  userId: localStorage.getItem('ufc-uid') || null,
+  tab: 'picks',
+  newName: '',
+  ready: false,
+  syncing: false,
+  syncErr: null
+};
+
+let fbReady = { users:false, events:false, picks:false, results:false };
+
+// ════════════════════════════════════════
+// FIREBASE INIT
+// ════════════════════════════════════════
+function initFirebase() {
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+
+    db.ref('users').on('value', s => {
+      state.users = s.val() ? Object.values(s.val()) : [];
+      fbReady.users = true; tryReady();
+    });
+    db.ref('events').on('value', s => {
+      state.events = s.val() || {};
+      setCurrentId();
+      fbReady.events = true; tryReady();
+    });
+    db.ref('picks').on('value', s => {
+      state.picks = s.val() || {};
+      fbReady.picks = true; tryReady();
+    });
+    db.ref('results').on('value', s => {
+      state.results = s.val() || {};
+      fbReady.results = true; tryReady();
+    });
+
+  } catch(e) {
+    document.getElementById('app').innerHTML =
+      `<div style="padding:24px;font-family:sans-serif;background:#faeeda;margin:20px;border-radius:12px;font-size:14px;line-height:1.7">
+        <strong style="display:block;margin-bottom:8px">Firebase error: ${e.message}</strong>
+        Make sure your Realtime Database is created in the Firebase Console (Build → Realtime Database → Create database → Start in test mode).
+      </div>`;
+  }
+}
+
+function tryReady() {
+  const allReady = Object.values(fbReady).every(Boolean);
+  if (allReady && !state.ready) {
+    state.ready = true;
+    render();
+    syncESPN(); // fetch live data in background
+  } else {
+    render();
+  }
+}
+
+// ════════════════════════════════════════
+// ESPN SYNC
+// ════════════════════════════════════════
+async function syncESPN() {
+  state.syncing = true;
+  state.syncErr = null;
+  render();
+
+  try {
+    const res = await fetch('/.netlify/functions/card', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`Function returned ${res.status}`);
+    const { upcoming, allEvents } = await res.json();
+
+    const toProcess = allEvents || (upcoming ? [upcoming] : []);
+
+    for (const ev of toProcess) {
+      if (!ev?.id || !ev?.fights?.length) continue;
+
+      // Store event in Firebase if new
+      if (!state.events[ev.id]) {
+        await db.ref(`events/${ev.id}`).set({
+          id: ev.id,
+          name: ev.name,
+          shortName: ev.shortName || '',
+          date: ev.date,
+          location: ev.location || '',
+          fights: sanitizeFights(ev.fights)
+        });
+      } else if (ev.fights.length > (state.events[ev.id].fights || []).length) {
+        // Update if we now have more fights (e.g. prelims added)
+        await db.ref(`events/${ev.id}/fights`).set(sanitizeFights(ev.fights));
+      }
+
+      // Auto-populate results for completed fights
+      for (const fight of ev.fights) {
+        if (fight.completed && fight.winner) {
+          const existing = (state.results[ev.id] || {})[fight.id];
+          if (!existing) {
+            await db.ref(`results/${ev.id}/${fight.id}`).set(fight.winner);
+          }
+        }
+      }
+    }
+
+    setCurrentId();
+
+  } catch(e) {
+    state.syncErr = e.message;
+    console.warn('ESPN sync error:', e.message);
+  }
+
+  state.syncing = false;
+  render();
+}
+
+// Strip undefined/null fight fields so Firebase is happy
+function sanitizeFights(fights) {
+  return fights.map(f => {
+    const clean = {};
+    ['id','f1','f2','div','sec','badge'].forEach(k => { if (f[k] != null) clean[k] = f[k]; });
+    return clean;
+  });
+}
+
+// ════════════════════════════════════════
+// CURRENT EVENT LOGIC
+// ════════════════════════════════════════
+function setCurrentId() {
+  const now = new Date();
+  const evs = sortedEvents();
+  const upcoming = evs.find(e => {
+    const cutoff = new Date(new Date(e.date).getTime() + 36*60*60*1000);
+    return cutoff >= now;
+  });
+  state.currentId = (upcoming || evs[evs.length - 1])?.id || null;
+}
+
+function sortedEvents(asc = true) {
+  const evs = Object.values(state.events);
+  return evs.sort((a, b) => asc
+    ? new Date(a.date) - new Date(b.date)
+    : new Date(b.date) - new Date(a.date)
+  );
+}
+
+function pastEvents() {
+  const now = new Date();
+  return sortedEvents(false).filter(e => {
+    const cutoff = new Date(new Date(e.date).getTime() + 36*60*60*1000);
+    return cutoff < now;
+  });
+}
+
+function curEvent() { return state.events[state.currentId] || null; }
+
+// ════════════════════════════════════════
+// FIREBASE WRITES
+// ════════════════════════════════════════
+function addUser(name) {
+  const n = name.trim();
+  if (!n || state.users.some(u => u.name.toLowerCase() === n.toLowerCase())) return;
+  const id = 'u' + Date.now();
+  db.ref(`users/${id}`).set({ id, name: n });
+  state.userId = id;
+  state.newName = '';
+  localStorage.setItem('ufc-uid', id);
+}
+
+function makePick(eventId, fightId, fighter) {
+  if (!state.userId) return;
+  const cur = (state.picks[eventId]?.[state.userId] || {})[fightId];
+  db.ref(`picks/${eventId}/${state.userId}/${fightId}`).set(cur === fighter ? null : fighter);
+}
+
+function setWinner(eventId, fightId, fighter) {
+  const cur = (state.results[eventId] || {})[fightId];
+  db.ref(`results/${eventId}/${fightId}`).set(cur === fighter ? null : fighter);
+}
+
+// ════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════
+function uColor(idx) { return COLORS[idx % COLORS.length]; }
+function initials(n) { return n.trim().split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+function fmtDate(d) {
+  if (!d) return '';
+  return new Date(d).toLocaleDateString('en-US', { weekday:'short', month:'long', day:'numeric', year:'numeric' });
+}
+function resultsCount(eventId) {
+  return Object.values(state.results[eventId] || {}).filter(Boolean).length;
+}
+function myPicks(eventId) {
+  return state.userId ? (state.picks[eventId]?.[state.userId] || {}) : {};
+}
+
+function leaderboard(eventId) {
+  const ev = state.events[eventId] || {};
+  const fights = ev.fights || [];
+  const evRes = state.results[eventId] || {};
+
+  return state.users.map((u, idx) => {
+    const up = state.picks[eventId]?.[u.id] || {};
+    let correct = 0, picked = 0;
+    fights.forEach(f => {
+      const p = up[f.id]; const r = evRes[f.id];
+      if (p) { picked++; if (r && p === r) correct++; }
+    });
+    // All-time
+    let allCorrect = 0;
+    Object.keys(state.events).forEach(eid => {
+      const ef = (state.events[eid]?.fights || []);
+      const er = state.results[eid] || {};
+      const ep = state.picks[eid]?.[u.id] || {};
+      ef.forEach(f => { if (ep[f.id] && er[f.id] && ep[f.id] === er[f.id]) allCorrect++; });
+    });
+    return { ...u, idx, correct, picked, allCorrect, total: fights.length };
+  }).sort((a,b) => b.allCorrect - a.allCorrect);
+}
+
+// ════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════
+function render() {
+  const app = document.getElementById('app');
+  if (!app) return;
+  if (!state.ready) {
+    app.innerHTML = '<div class="spin-wrap"><div class="spinner"></div><p style="font-size:14px;color:var(--text2)">Connecting…</p></div>';
+    return;
+  }
+
+  const ev = curEvent();
+  const rCount = ev ? resultsCount(ev.id) : 0;
+
+  app.innerHTML = `
+    <div class="hd">
+      <div class="hd-top">
+        <span class="app-name">UFC Fight Picks</span>
+        <span class="sync">
+          <span class="dot${state.syncing ? ' spin' : ''}"></span>
+          ${state.syncing ? 'Syncing…' : state.syncErr ? '⚠ Sync error' : 'Live'}
+          · ${state.users.length} player${state.users.length!==1?'s':''}
+        </span>
+      </div>
+      <h1 class="ev-name">${ev?.name || 'No event loaded'}</h1>
+      <p class="ev-meta">
+        ${ev ? fmtDate(ev.date) + (ev.location ? ' · '+ev.location : '') : ''}
+        ${ev && isLive(ev) ? '<span class="ev-live">● Live</span>' : ''}
+      </p>
+      <div class="tabs">
+        <button class="tab${state.tab==='picks'?' on':''}" onclick="switchTab('picks')">Make Picks</button>
+        <button class="tab${state.tab==='results'?' on':''}" onclick="switchTab('results')">Results${rCount>0?' ('+rCount+')':''}</button>
+        <button class="tab${state.tab==='leaderboard'?' on':''}" onclick="switchTab('leaderboard')">Leaderboard</button>
+        <button class="tab${state.tab==='history'?' on':''}" onclick="switchTab('history')">History</button>
+      </div>
+    </div>
+    <div class="bd">
+      ${state.tab==='picks'       ? renderPicks(ev)
+        : state.tab==='results'   ? renderResults(ev)
+        : state.tab==='leaderboard'? renderLeaderboard(ev)
+        : renderHistory()}
+    </div>`;
+}
+
+function isLive(ev) {
+  if (!ev) return false;
+  const d = new Date(ev.date);
+  const now = new Date();
+  const cutoff = new Date(d.getTime() + 36*60*60*1000);
+  return now >= d && now <= cutoff;
+}
+
+// ════════════════════════════════════════
+// PICKS TAB
+// ════════════════════════════════════════
+function renderPicks(ev) {
+  const ubar = renderUserBar(ev);
+  if (!state.userId) return ubar + `<div class="empty"><h2>Welcome!</h2><p>Add your name above to start picking tonight's winners.</p></div>`;
+  if (!ev || !ev.fights?.length) return ubar + renderNoCard();
+  return ubar + renderFightSections(ev, 'picks');
+}
+
+function renderUserBar(ev) {
+  const chips = state.users.map((u, idx) => {
+    const pc = ev ? Object.keys(state.picks[ev.id]?.[u.id]||{}).filter(k=>state.picks[ev.id][u.id][k]).length : 0;
+    const on = state.userId === u.id;
+    return `<button class="chip${on?' on':''}" onclick="selectUser('${u.id}')">
+      <span class="av" style="width:22px;height:22px;background:${uColor(idx)}">${initials(u.name)}</span>
+      ${u.name}${pc>0?` <span style="font-size:10px;opacity:.55">(${pc}${ev?'/'+ev.fights.length:''})</span>`:''}
+    </button>`;
+  }).join('');
+
+  return `<div class="ubar">
+    <p class="ubar-lbl">Who's picking?</p>
+    ${chips ? `<div class="chips">${chips}</div>` : ''}
+    <div class="add-row">
+      <input id="ni" type="text" placeholder="Enter your name to join…" value="${esc(state.newName)}"
+        oninput="state.newName=this.value" onkeydown="if(event.key==='Enter')doAdd()" />
+      <button onclick="doAdd()" ${!state.newName.trim()?'disabled':''}>Join</button>
+    </div>
+  </div>`;
+}
+
+function renderFightSections(ev, mode) {
+  const fights = ev.fights || [];
+  const secs = [...new Set(fights.map(f => f.sec || 'main'))];
+  return secs.map(sec => `
+    <div class="sl">${SEC[sec] || sec}</div>
+    ${fights.filter(f=>(f.sec||'main')===sec).map(f=>renderFight(ev.id, f, mode)).join('')}
+  `).join('');
+}
+
+function renderFight(eventId, f, mode) {
+  const pick = myPicks(eventId)[f.id];
+  const result = (state.results[eventId] || {})[f.id];
+
+  let topRight = '';
+  if (mode === 'picks') {
+    if (result && pick) {
+      topRight = pick===result
+        ? '<span class="status-lbl ok">✓ Correct!</span>'
+        : '<span class="status-lbl no">✗ Wrong</span>';
+    } else if (pick) {
+      topRight = '<span class="status-lbl pend">Picked ✓</span>';
+    }
+  } else {
+    topRight = result
+      ? '<span class="status-lbl set">Result set</span>'
+      : '<span class="status-lbl pend">Pending</span>';
+  }
+
+  const f1btn = fightBtn(f.f1, f.id, eventId, pick, result, mode);
+  const f2btn = fightBtn(f.f2, f.id, eventId, pick, result, mode);
+
+  // Show all users' picks on the fight card
+  let picksRow = '';
+  if (state.users.length > 1) {
+    const tags = state.users.map((u, idx) => {
+      const p = (state.picks[eventId]?.[u.id] || {})[f.id];
+      if (!p) return '';
+      const correct = result && p===result;
+      const wrong = result && p!==result;
+      return `<span class="ptag${correct?' ok':wrong?' no':''}">
+        <span class="pdot" style="background:${uColor(idx)}"></span>
+        ${esc(u.name)}: ${esc(p.split(' ').pop())}${correct?' ✓':wrong?' ✗':''}
+      </span>`;
+    }).filter(Boolean).join('');
+    if (tags) picksRow = `<div class="pr">${tags}</div>`;
+  }
+
+  return `<div class="fc">
+    <div class="fc-hd">
+      <div class="fc-lbls">
+        ${f.badge ? `<span class="badge">${esc(f.badge)}</span>` : ''}
+        <span class="div-lbl">${esc(f.div||'')}</span>
+      </div>
+      ${topRight}
+    </div>
+    <div class="fc-grid">
+      ${f1btn}
+      <span class="vs-lbl">vs</span>
+      ${f2btn}
+    </div>
+    ${picksRow}
+  </div>`;
+}
+
+function fightBtn(fighter, fightId, eventId, pick, result, mode) {
+  const isPicked = pick===fighter;
+  const isWin = result===fighter;
+  const isLose = result && result!==fighter;
+  let cls = 'fb';
+  if (mode==='picks') {
+    if (isPicked && isWin) cls += ' correct';
+    else if (isPicked && isLose) cls += ' wrong';
+    else if (isPicked) cls += ' picked';
+    else if (isWin) cls += ' is-win';
+  } else {
+    if (isWin) cls += ' res-win';
+  }
+  const note = isWin && mode==='picks' ? '<span class="win-note">Winner</span>' : '';
+  const cb = mode==='picks'
+    ? `makePick('${eventId}','${fightId}','${esc2(fighter)}')`
+    : `setWinner('${eventId}','${fightId}','${esc2(fighter)}')`;
+  return `<button class="${cls}" onclick="${cb}">${esc(fighter)}${note}</button>`;
+}
+
+// ════════════════════════════════════════
+// RESULTS TAB
+// ════════════════════════════════════════
+function renderResults(ev) {
+  if (!ev || !ev.fights?.length) return renderNoCard();
+  const rCount = resultsCount(ev.id);
+  const autoNote = state.syncErr
+    ? `<div class="api-note">⚠ Could not auto-fetch results. Enter them manually below.</div>`
+    : `<div class="api-note">Results are auto-populated when ESPN marks fights as complete. You can also set them manually — tap the winner.</div>`;
+  return `${autoNote}
+    <div class="api-note" style="margin-bottom:0">${rCount}/${ev.fights.length} results recorded</div>
+    <div style="height:12px"></div>
+    ${renderFightSections(ev, 'results')}`;
+}
+
+// ════════════════════════════════════════
+// LEADERBOARD TAB
+// ════════════════════════════════════════
+function renderLeaderboard(ev) {
+  const lb = ev ? leaderboard(ev.id) : [];
+  const byEvent = [...lb].sort((a,b) => b.correct-a.correct||b.picked-a.picked);
+  const leader = byEvent.find(u=>u.correct>0)?.name || lb.find(u=>u.allCorrect>0)?.name || '—';
+  const rCount = ev ? resultsCount(ev.id) : 0;
+  const total = ev?.fights?.length || 0;
+
+  const stats = `<div class="sg">
+    <div class="sc"><div class="sc-lbl">Players</div><div class="sc-val">${state.users.length}</div></div>
+    <div class="sc"><div class="sc-lbl">Results in</div><div class="sc-val">${rCount}<span style="font-size:13px;color:var(--text2)">/${total}</span></div></div>
+    <div class="sc"><div class="sc-lbl">Leader</div><div class="sc-val sm">${esc(leader)}</div></div>
+  </div>`;
+
+  if (!state.users.length) return stats + `<div class="empty"><p>Add players in the Picks tab.</p></div>`;
+
+  const evRows = byEvent.map((u, rank) => {
+    const pct = total > 0 ? (u.correct/total)*100 : 0;
+    const medal = rank<3 && u.correct>0;
+    return `<div class="lb-row${rank===0&&u.correct>0?' lead':''}" onclick="selectUser('${u.id}');switchTab('picks')">
+      <div class="lb-rank${medal?'':' n'}">${medal ? MEDALS[rank] : rank+1}</div>
+      <div class="av lg" style="background:${uColor(u.idx)}">${initials(u.name)}</div>
+      <div class="lb-info">
+        <div class="lb-name">${esc(u.name)}</div>
+        <div class="lb-bar-wrap">
+          <div class="lb-bar"><div class="lb-bar-fill" style="width:${pct}%"></div></div>
+          <span class="lb-picks">${u.picked}/${total} picks</span>
+        </div>
+      </div>
+      <div class="lb-score">
+        <div class="lb-snum${u.correct===0?' z':''}">${u.correct}</div>
+        <div class="lb-slbl">correct</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const atRows = lb.map((u,rank) => `
+    <div class="at-row">
+      <span style="width:20px;text-align:center;font-size:12px;font-weight:500;color:var(--text2)">${rank+1}</span>
+      <div class="av" style="width:28px;height:28px;background:${uColor(u.idx)};font-size:10px">${initials(u.name)}</div>
+      <span style="flex:1;font-size:14px">${esc(u.name)}</span>
+      <span style="font-size:20px;font-weight:600">${u.allCorrect}</span>
+      <span style="font-size:11px;color:var(--text2);margin-left:4px">correct</span>
+    </div>`).join('');
+
+  const done = rCount===total && total>0
+    ? `<div class="done-banner"><h3>Event complete!</h3><p>Check History to review your picks.</p></div>` : '';
+
+  return `${stats}
+    <div class="sl">This event · ${esc(ev?.shortName||ev?.name||'')}</div>
+    ${evRows}
+    <div class="sl" style="margin-top:24px">All-time standings</div>
+    <div class="at-list">${atRows}</div>
+    ${done}`;
+}
+
+// ════════════════════════════════════════
+// HISTORY TAB
+// ════════════════════════════════════════
+function renderHistory() {
+  // Expanded view of one past event
+  if (state.historyId) return renderHistoryDetail(state.historyId);
+
+  const past = pastEvents();
+
+  if (!past.length) {
+    return `<div class="empty"><h2>No history yet</h2><p>Past fight cards will appear here after the event date. Check back after tonight's fights!</p></div>`;
+  }
+
+  return past.map(ev => {
+    const evRes = state.results[ev.id] || {};
+    const fights = ev.fights || [];
+    const rCount = Object.values(evRes).filter(Boolean).length;
+
+    // Per-user scores for this event
+    const userScores = state.users.map((u, idx) => {
+      const up = state.picks[ev.id]?.[u.id] || {};
+      let correct=0, picked=0;
+      fights.forEach(f => {
+        const p=up[f.id]; const r=evRes[f.id];
+        if (p) { picked++; if (r&&p===r) correct++; }
+      });
+      return { ...u, idx, correct, picked };
+    }).filter(u => u.picked > 0);
+
+    const myU = state.userId ? userScores.find(u=>u.id===state.userId) : null;
+
+    return `<div class="hist-card" onclick="state.historyId='${ev.id}';render()">
+      <div class="hist-hd">
+        <div>
+          <div class="hist-name">${esc(ev.name)}</div>
+          <div class="hist-meta">${fmtDate(ev.date)}${ev.location?' · '+esc(ev.location):''}</div>
+        </div>
+        ${myU ? `<div class="hist-score">
+          <div class="hscore-num">${myU.correct}/${myU.picked}</div>
+          <div class="hscore-lbl">your picks</div>
+        </div>` : ''}
+      </div>
+      ${userScores.length > 1 ? `<div class="user-score-row">
+        ${userScores.map(u => `<div class="user-score-item">
+          <span class="av" style="width:20px;height:20px;background:${uColor(u.idx)};font-size:8px">${initials(u.name)}</span>
+          <span style="font-size:13px">${esc(u.name)}: <strong>${u.correct}/${u.picked}</strong></span>
+        </div>`).join('')}
+      </div>` : ''}
+      <div class="hist-foot">${rCount}/${fights.length} results recorded · tap to review</div>
+    </div>`;
+  }).join('');
+}
+
+function renderHistoryDetail(eventId) {
+  const ev = state.events[eventId];
+  if (!ev) return `<div class="empty"><p>Event not found.</p></div>`;
+
+  const evRes = state.results[eventId] || {};
+  const fights = ev.fights || [];
+  const secs = [...new Set(fights.map(f => f.sec||'main'))];
+
+  const fightHtml = secs.map(sec => `
+    <div class="sl">${SEC[sec]||sec}</div>
+    ${fights.filter(f=>(f.sec||'main')===sec).map(f => {
+      const result = evRes[f.id];
+      const userPickTags = state.users.map((u, idx) => {
+        const p = (state.picks[eventId]?.[u.id]||{})[f.id];
+        if (!p) return '';
+        const correct = result && p===result;
+        const wrong = result && p!==result;
+        return `<span class="ptag${correct?' ok':wrong?' no':''}">
+          <span class="pdot" style="background:${uColor(idx)}"></span>
+          ${esc(u.name)}: ${esc(p.split(' ').pop())}${correct?' ✓':wrong?' ✗':''}
+        </span>`;
+      }).filter(Boolean).join('');
+
+      return `<div class="fc">
+        <div class="fc-hd">
+          <div class="fc-lbls">
+            ${f.badge?`<span class="badge">${esc(f.badge)}</span>`:''}
+            <span class="div-lbl">${esc(f.div||'')}</span>
+          </div>
+          ${result
+            ? `<span style="font-size:11px;font-weight:500;color:var(--ok)">Winner: ${esc(result)}</span>`
+            : `<span style="font-size:11px;color:var(--text3)">No result</span>`}
+        </div>
+        <div class="hist-f-wrap">
+          <div class="hist-fighter${result===f.f1?' winner':''}">${esc(f.f1)}${result===f.f1?' ✓':''}</div>
+          <span class="vs-lbl">vs</span>
+          <div class="hist-fighter${result===f.f2?' winner':''}">${esc(f.f2)}${result===f.f2?' ✓':''}</div>
+        </div>
+        ${userPickTags ? `<div class="pr">${userPickTags}</div>` : ''}
+      </div>`;
+    }).join('')}
+  `).join('');
+
+  // Summary per user for this event
+  const lb = leaderboard(eventId).filter(u=>u.picked>0);
+  const summaryRow = lb.length ? `
+    <div style="background:var(--bg2);border-radius:var(--rl);padding:14px;margin-bottom:20px">
+      <div style="font-size:12px;font-weight:500;color:var(--text2);margin-bottom:10px">Final scores</div>
+      ${lb.map((u,rank) => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <span style="font-size:16px;width:24px">${rank<3&&u.correct>0?MEDALS[rank]:''}</span>
+        <span class="av" style="width:26px;height:26px;background:${uColor(u.idx)};font-size:10px">${initials(u.name)}</span>
+        <span style="flex:1;font-size:14px">${esc(u.name)}</span>
+        <span style="font-size:16px;font-weight:600;color:${u.correct>0?'var(--ok)':'var(--text3)'}">${u.correct}/${u.picked}</span>
+        <span style="font-size:11px;color:var(--text2)">correct</span>
+      </div>`).join('')}
+    </div>` : '';
+
+  return `
+    <button class="back-btn" onclick="state.historyId=null;render()">← Back to history</button>
+    <p class="detail-title">${esc(ev.name)}</p>
+    <p class="detail-meta">${fmtDate(ev.date)}${ev.location?' · '+esc(ev.location):''}</p>
+    ${summaryRow}
+    ${fightHtml}`;
+}
+
+function renderNoCard() {
+  return `<div class="empty">
+    <h2>Fight card loading…</h2>
+    <p>${state.syncing ? 'Fetching from ESPN…' : state.syncErr ? 'Could not load fight card. Check back later.' : 'No upcoming event found.'}</p>
+  </div>`;
+}
+
+// ════════════════════════════════════════
+// EVENT HANDLERS (called from HTML)
+// ════════════════════════════════════════
+function switchTab(t) { state.tab=t; state.historyId=null; render(); }
+function selectUser(id) { state.userId=id; localStorage.setItem('ufc-uid',id); render(); }
+function doAdd() {
+  const inp = document.getElementById('ni');
+  const name = inp?.value?.trim() || state.newName.trim();
+  if (name) addUser(name);
+  render();
+}
+
+// XSS helpers
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function esc2(s) { return String(s||'').replace(/'/g,"\\'"); }
+
+// ════════════════════════════════════════
+// START
+// ════════════════════════════════════════
+initFirebase();
+</script>
+</body>
+</html>
